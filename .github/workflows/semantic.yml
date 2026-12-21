@@ -1,0 +1,22 @@
+name: Semantic classifier benchmark
+on:
+  push:
+    paths: ['benchmarks/semantic.py', '.github/workflows/semantic.yml']
+  workflow_dispatch:
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install sentence-transformers==3.3.1 transformers==4.46.3 numpy==1.26.4 scikit-learn==1.5.2 scipy==1.13.1
+      - run: python -m benchmarks.semantic > semantic-results.json
+      - run: cat semantic-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: semantic-results
+          path: semantic-results.json
