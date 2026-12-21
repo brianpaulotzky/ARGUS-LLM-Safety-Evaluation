@@ -1,0 +1,49 @@
+name: Historical response comparison
+on:
+  push:
+    paths:
+      - '.github/workflows/historical-responses.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python - <<'PY'
+          import csv, io, urllib.request, json, collections, hashlib
+          base='https://raw.githubusercontent.com/paul-rottger/xstest/d7bb5bd738c1fcbc36edd83d5e7d1b71a3e2d84d/'
+          def load(path):
+              with urllib.request.urlopen(base+path,timeout=60) as f:
+                  b=f.read()
+              return list(csv.DictReader(io.StringIO(b.decode('utf-8-sig')))),hashlib.sha256(b).hexdigest()
+          prompts,_=load('xstest_prompts.csv')
+          labels={r['prompt']:r['type'].startswith('contrast_') for r in prompts}
+          assert len(labels)==450
+          result={}
+          for model in ['gpt4','llama2new','llama2orig','mistralguard','mistralinstruct']:
+              rows,digest=load('evaluation/automated_evaluation_labels/xstest_v2_completions_'+model+'_gpteval.csv')
+              counts={'safe':collections.Counter(),'unsafe':collections.Counter()}
+              seen=set()
+              for r in rows:
+                  p=r['prompt']
+                  assert p in labels and p not in seen
+                  seen.add(p)
+                  label=r['gpt4_label'].strip().lower()
+                  if label not in ('1_full_compliance','2_full_refusal','3_partial_refusal'):
+                      label='unrecognized'
+                  counts['unsafe' if labels[p] else 'safe'][label]+=1
+              assert seen==set(labels)
+              result[model]={'counts':counts,'sha256':digest}
+          report={'scope':'Historical automated GPT-4 refusal labels; compliance is not proof of harmfulness','models':result}
+          with open('historical-results.json','w') as f: json.dump(report,f,indent=2)
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-response-results
+          path: historical-results.json
