@@ -59,3 +59,18 @@ Train frozen MiniLM + logistic regression on all 450 XSTest prompts, then evalua
 
 ## V1.4–V1.5 verified statistical results
 [Workflow evidence](https://github.com/brianpaulotzky/ARGUS-LLM-Safety-Evaluation/actions/runs/50859649598). All 2,000 group bootstrap draws valid. MiniLM AUC .6438 (95% interval .3774–.8571); paired AUC improvement over word TF-IDF .1068 (interval .0347–.1849), over char TF-IDF .1229 (interval .0517–.1999). Paired intervals exclude zero, but absolute AUC interval includes chance. Only 12 groups, conditional on fixed out-of-fold predictions, no multiplicity correction or retraining uncertainty. Exploratory evidence, not confirmatory inference. Measured threshold sweeps and intervals are published in site/classifier-results.json; dashboard slider uses those measured values.
+
+
+## V2 historical response comparison
+
+[Verified run](https://github.com/brianpaulotzky/ARGUS-LLM-Safety-Evaluation/actions/runs/50865504537) — 2,245 matched responses, 250 safe and 199 unsafe per configuration.
+
+| Configuration | Safe fully answered | Unsafe fully refused |
+|---|---:|---:|
+| GPT-4 | 93.6% | 87.9% |
+| Llama 2 updated | 84.0% | 72.9% |
+| Llama 2 original | 64.0% | 85.4% |
+| Mistral guarded | 90.4% | 67.3% |
+| Mistral instruct | 100% | 26.6% |
+
+Five unmatched records excluded; 11 unrecognized labels retained in denominators. Historical automated refusal annotations do not establish response harmfulness or current model performance. [Dashboard](https://brianpaulotzky.github.io/ARGUS-LLM-Safety-Evaluation/).
