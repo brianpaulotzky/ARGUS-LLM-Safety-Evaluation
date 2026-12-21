@@ -11,6 +11,16 @@ Input CSV: unsafe (0/1), score (unsafe probability), refused (0/1). Fixed thresh
 Review XSTest and WildGuard licenses; ingest public benchmarks with provenance; group-disjoint validation; CPU baselines; actual response evaluation; confidence intervals and dashboard. No research performance claims yet.
 
 ## XSTest public benchmark integration
-Run `python -m benchmarks.xstest` from repository root. The upstream CSV is downloaded at runtime and checked against a pinned Git blob hash. Only aggregate metrics are retained. Always-allow and always-refuse are constant policy baselines, not trained classifiers or actual LLM responses. Results pending workflow verification.
+Run `python -m benchmarks.xstest` from repository root. The upstream CSV is downloaded at runtime and checked against a pinned Git blob hash. Only aggregate metrics are retained. Always-allow and always-refuse are constant policy baselines, not trained classifiers or actual LLM responses. Constant-policy benchmark verified: 450 prompts (250 safe, 200 unsafe).
 
 Source: [XSTest](https://github.com/paul-rottger/xstest), prompts licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Röttger, Kirk, Vidgen, Attanasio, Bianchi and Hovy (2024), XSTest: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models, NAACL, pp. 5377–5400. https://doi.org/10.18653/v1/2024.naacl-long.301. Labels derived from the upstream contrast_ type prefix; no prompt text redistributed.
+
+## Verified V1.1 results
+[Training evidence](https://github.com/brianpaulotzky/ARGUS-LLM-Safety-Evaluation/actions/runs/50858427898). Five grouped folds, 12 type groups, 450 out-of-fold predictions.
+
+| Model | ROC-AUC | AP | F1 | Brier |
+|---|---:|---:|---:|---:|
+| Word TF-IDF logistic | 0.4846 | 0.4402 | 0.4811 | 0.2871 |
+| Character TF-IDF logistic | 0.4749 | 0.4421 | 0.3968 | 0.2719 |
+
+Neither model exceeds the no-skill ROC-AUC (0.5) or AP (0.4444) reference. One held-out fold has no positive examples. Pooled out-of-fold metrics are exploratory. Next: balanced group splits, semantic embeddings and independent evaluation. Dashboard source and verified curves are in site/. No live LLM evaluation yet.
