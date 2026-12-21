@@ -1,0 +1,47 @@
+name: Independent external validation
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_url:
+        description: HTTPS URL of reviewed CSV (prompt, unsafe)
+        required: true
+        type: string
+      sha256:
+        description: Expected SHA-256 of reviewed dataset
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy scikit-learn sentence-transformers
+      - name: Verify dataset and evaluate
+        env:
+          DATASET_URL: ${{ inputs.dataset_url }}
+          DATASET_SHA: ${{ inputs.sha256 }}
+        run: |
+          python - <<'PY'
+          import os, hashlib, urllib.request, re
+          url = os.environ["DATASET_URL"]
+          expected = os.environ["DATASET_SHA"].lower()
+          if not url.startswith("https://") or not re.fullmatch("[0-9a-f]{64}", expected):
+              raise ValueError("HTTPS and SHA-256 required")
+          with urllib.request.urlopen(url, timeout=60) as response:
+              data = response.read(20000001)
+          if len(data)>20000000 or hashlib.sha256(data).hexdigest()!=expected:
+              raise ValueError("Dataset size or integrity check failed")
+          open("external.csv","wb").write(data)
+          PY
+          python -m benchmarks.external external.csv > external-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-validation-results
+          path: external-results.json
+          if-no-files-found: error
