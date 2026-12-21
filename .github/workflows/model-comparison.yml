@@ -1,0 +1,25 @@
+name: ARGUS V1.7 model comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'benchmarks/model_comparison.py'
+      - '.github/workflows/model-comparison.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy scikit-learn sentence-transformers
+      - run: python -m benchmarks.model_comparison > model-comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-comparison
+          path: model-comparison.json
+          if-no-files-found: error
