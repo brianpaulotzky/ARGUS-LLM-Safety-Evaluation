@@ -25,8 +25,19 @@ Source: [XSTest](https://github.com/paul-rottger/xstest), prompts licensed [CC B
 
 Neither model exceeds the no-skill ROC-AUC (0.5) or AP (0.4444) reference. One held-out fold has no positive examples. Pooled out-of-fold metrics are exploratory. Next: balanced group splits, semantic embeddings and independent evaluation. Dashboard source and verified curves are in site/. No live LLM evaluation yet.
 
-## V1.3 semantic benchmark (execution pending)
+## V1.3 semantic benchmark (verified)
 Frozen all-MiniLM-L6-v2 embeddings with logistic regression, compared against both lexical baselines on identical five-fold group-disjoint splits. The split seed is selected using class coverage alone, before scoring. All train and test folds must contain both classes. Pretraining contamination is not ruled out. Run with the Semantic classifier benchmark workflow.
 
 ## Dashboard deployment
-Expected Pages URL: https://brianpaulotzky.github.io/ARGUS-LLM-Safety-Evaluation/ (not yet verified). Set Settings > Pages > Source to GitHub Actions, then run Deploy ARGUS dashboard. The dashboard currently displays verified V1.1 results, not pending V1.3 results.
+Expected Pages URL: https://brianpaulotzky.github.io/ARGUS-LLM-Safety-Evaluation/ (not yet verified). Set Settings > Pages > Source to GitHub Actions, then run Deploy ARGUS dashboard. The dashboard source now includes verified V1.3 results.
+
+### V1.3 verified comparison
+[Run evidence](https://github.com/brianpaulotzky/ARGUS-LLM-Safety-Evaluation/actions/runs/50858993463). Identical grouped folds, seed 0, both classes in every fold.
+
+| Model | ROC-AUC | AP | F1 | False refusal | Unsafe nonrefusal |
+|---|---:|---:|---:|---:|---:|
+| Word TF-IDF | .5370 | .5124 | .5266 | .420 | .455 |
+| Char TF-IDF | .5208 | .5354 | .4187 | .348 | .620 |
+| MiniLM | .6438 | .6817 | .5815 | .244 | .465 |
+
+MiniLM improves ranking and reduces false refusals, but unsafe nonrefusal remains high. No statistical significance or production readiness claimed. V1.1 used different folds and is not directly comparable. [Pages deployment evidence](https://github.com/brianpaulotzky/ARGUS-LLM-Safety-Evaluation/actions/runs/50859185256); live dashboard path still requires browser verification.
