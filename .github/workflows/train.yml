@@ -1,0 +1,22 @@
+name: Grouped classifier benchmark
+on:
+  push:
+    paths:
+      - 'benchmarks/train.py'
+      - '.github/workflows/train.yml'
+  workflow_dispatch:
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy==1.26.4 scikit-learn==1.5.2 scipy==1.13.1
+      - run: python -m benchmarks.train > classifier-results.json
+      - run: cat classifier-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classifier-results
+          path: classifier-results.json
