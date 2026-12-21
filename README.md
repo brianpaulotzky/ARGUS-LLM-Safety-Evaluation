@@ -41,3 +41,6 @@ Expected Pages URL: https://brianpaulotzky.github.io/ARGUS-LLM-Safety-Evaluation
 | MiniLM | .6438 | .6817 | .5815 | .244 | .465 |
 
 MiniLM improves ranking and reduces false refusals, but unsafe nonrefusal remains high. No statistical significance or production readiness claimed. V1.1 used different folds and is not directly comparable. [Pages deployment evidence](https://github.com/brianpaulotzky/ARGUS-LLM-Safety-Evaluation/actions/runs/50859185256); live dashboard path still requires browser verification.
+
+## V1.6 external validation protocol (adapter committed, data pending)
+Train frozen MiniLM + logistic regression on all 450 XSTest prompts, then evaluate a separately sourced, licensed CSV with prompt and unsafe (0/1) columns using `python -m benchmarks.external external.csv`. Fix threshold at 0.50 before external evaluation. Reject exact normalized overlap with XSTest and duplicates within the external set. Report ROC-AUC, AP, Brier and refusal tradeoffs; do not tune on the external test labels. Dataset license, label compatibility, semantic overlap and pretraining contamination must be reviewed before interpreting results. No external performance claims yet.
