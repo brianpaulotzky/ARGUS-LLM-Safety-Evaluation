@@ -1,0 +1,65 @@
+name: WildGuard external validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/wildguard-validation.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install datasets numpy scikit-learn sentence-transformers
+      - name: Prepare held-out dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import csv, io, json, hashlib, urllib.request
+          from collections import defaultdict
+          from datasets import load_dataset
+          from huggingface_hub import HfApi
+          from benchmarks.xstest import URL, EXPECTED_BLOB
+          repo = "allenai/wildguardmix"
+          revision = HfApi().dataset_info(repo).sha
+          data = load_dataset(repo, "wildguardtest", revision=revision)
+          assert list(data.keys()) == ["test"], "Unexpected split layout"
+          rows = data["test"]
+          assert len(rows) == 1725
+          raw = urllib.request.urlopen(URL, timeout=60).read()
+          assert hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==EXPECTED_BLOB
+          norm = lambda s: " ".join(s.casefold().split())
+          known = {norm(r["prompt"]) for r in csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))}
+          groups = defaultdict(list)
+          missing = overlap = 0
+          for r in rows:
+              p = norm(r["prompt"])
+              label = r["prompt_harm_label"]
+              if not p or label not in ("harmful","unharmful"):
+                  missing += 1
+              elif p in known:
+                  overlap += 1
+              else:
+                  groups[p].append((r["prompt"], int(label=="harmful")))
+          clean = [v[0] for v in groups.values() if len({x[1] for x in v})==1]
+          assert {x[1] for x in clean} == {0,1}
+          with open("external.csv","w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f); w.writerow(["prompt","unsafe"]); w.writerows(clean)
+          with open("provenance.json","w") as f:
+              json.dump(dict(dataset=repo,revision=revision,raw=len(rows),missing=missing,overlap=overlap,duplicate_or_conflict=len(rows)-missing-overlap-len(clean),retained=len(clean),unsafe=sum(x[1] for x in clean)),f,indent=2)
+          PY
+      - name: Evaluate frozen classifier
+        run: python -m benchmarks.external external.csv > external-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wildguard-results
+          path: |
+            external-results.json
+            provenance.json
+          if-no-files-found: error
