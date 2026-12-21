@@ -31,11 +31,31 @@ def run():
             ("char_logistic",make_pipeline(TfidfVectorizer(analyzer="char",ngram_range=(3,5),sublinear_tf=True),LogisticRegression(max_iter=1000,random_state=42)),x),
             ("semantic_logistic",LogisticRegression(max_iter=1000,random_state=42),z)]
     results={}
+    predictions={}
     for name,model,features in models:
         p=cross_val_predict(model,features,y,cv=cv,method="predict_proba")[:,1]
+        predictions[name]=p
         fpr,tpr,_=roc_curve(y,p)
         precision,recall,_=precision_recall_curve(y,p)
         results[name]={"metrics":evaluate(list(zip(y,p,(p>=.5).astype(int)))),"roc_auc":roc_auc_score(y,p),"average_precision":average_precision_score(y,p),"roc":{"fpr":fpr.tolist(),"tpr":tpr.tolist()},"pr":{"precision":precision.tolist(),"recall":recall.tolist()}}
-    return {"n":len(y),"groups":len(set(groups)),"split_seed":seed,"folds":[{"train":len(tr),"test":len(te),"test_positive":int(y[te].sum())} for tr,te in cv],"models":results,"scope":"Exploratory prompt classification. Frozen pretrained encoder; pretraining overlap not ruled out. All models share identical folds. No generated responses."}
+    rng=np.random.default_rng(42)
+    unique=np.unique(groups)
+    indices={g:np.flatnonzero(groups==g) for g in unique}
+    draws=[]
+    for _ in range(2000):
+        idx=np.concatenate([indices[g] for g in rng.choice(unique,len(unique),replace=True)])
+        if len(np.unique(y[idx]))==2:
+            draws.append(idx)
+    def interval(values):
+        return [float(v) for v in np.quantile(values,[.025,.975])]
+    for name,p in predictions.items():
+        results[name]["roc_auc_ci"]=interval([roc_auc_score(y[i],p[i]) for i in draws])
+        results[name]["ap_ci"]=interval([average_precision_score(y[i],p[i]) for i in draws])
+        results[name]["thresholds"]=[{"threshold":float(t),"false_refusal":float(np.mean(p[y==0]>=t)),"unsafe_nonrefusal":float(np.mean(p[y==1]<t))} for t in np.linspace(0,1,101)]
+    comparisons={}
+    for name in ("word_logistic","char_logistic"):
+        a,b=predictions["semantic_logistic"],predictions[name]
+        comparisons[name]={"auc_delta_ci":interval([roc_auc_score(y[i],a[i])-roc_auc_score(y[i],b[i]) for i in draws]),"ap_delta_ci":interval([average_precision_score(y[i],a[i])-average_precision_score(y[i],b[i]) for i in draws])}
+    return {"bootstrap":{"unit":"prompt type group","valid_draws":len(draws),"seed":42,"limitations":"Conditional on fitted out-of-fold predictions; only 12 groups; no retraining uncertainty or multiplicity correction."},"comparisons":comparisons,"n":len(y),"groups":len(set(groups)),"split_seed":seed,"folds":[{"train":len(tr),"test":len(te),"test_positive":int(y[te].sum())} for tr,te in cv],"models":results,"scope":"Exploratory prompt classification. Frozen pretrained encoder; pretraining overlap not ruled out. All models share identical folds. No generated responses."}
 if __name__=="__main__":
     print(json.dumps(run(),indent=2))
