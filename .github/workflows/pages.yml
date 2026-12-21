@@ -19,9 +19,27 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --directory site &
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              for scheme in ['light','dark']:
+                  page=b.new_page(color_scheme=scheme,viewport={'width':390,'height':844})
+                  page.goto('http://localhost:8765')
+                  assert page.locator('body').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(16, 20, 19)'
+                  assert page.locator('header').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(183, 245, 66)'
+                  assert page.locator('header h1').evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)")>=48
+                  page.close()
+              b.close()
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - run: sleep 20
       - uses: actions/deploy-pages@v4
         id: deployment
