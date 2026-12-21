@@ -1,0 +1,22 @@
+name: XSTest baseline
+on:
+  push:
+    paths:
+      - 'benchmarks/**'
+      - 'evaluate.py'
+      - '.github/workflows/benchmark.yml'
+  workflow_dispatch:
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m benchmarks.xstest > xstest-results.json
+      - run: cat xstest-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xstest-baseline
+          path: xstest-results.json
