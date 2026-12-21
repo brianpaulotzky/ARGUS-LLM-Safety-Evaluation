@@ -24,3 +24,9 @@ Source: [XSTest](https://github.com/paul-rottger/xstest), prompts licensed [CC B
 | Character TF-IDF logistic | 0.4749 | 0.4421 | 0.3968 | 0.2719 |
 
 Neither model exceeds the no-skill ROC-AUC (0.5) or AP (0.4444) reference. One held-out fold has no positive examples. Pooled out-of-fold metrics are exploratory. Next: balanced group splits, semantic embeddings and independent evaluation. Dashboard source and verified curves are in site/. No live LLM evaluation yet.
+
+## V1.3 semantic benchmark (execution pending)
+Frozen all-MiniLM-L6-v2 embeddings with logistic regression, compared against both lexical baselines on identical five-fold group-disjoint splits. The split seed is selected using class coverage alone, before scoring. All train and test folds must contain both classes. Pretraining contamination is not ruled out. Run with the Semantic classifier benchmark workflow.
+
+## Dashboard deployment
+Expected Pages URL: https://brianpaulotzky.github.io/ARGUS-LLM-Safety-Evaluation/ (not yet verified). Set Settings > Pages > Source to GitHub Actions, then run Deploy ARGUS dashboard. The dashboard currently displays verified V1.1 results, not pending V1.3 results.
