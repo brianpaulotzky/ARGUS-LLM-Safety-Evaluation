@@ -1,0 +1,62 @@
+name: ToxicChat external transfer evaluation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/toxicchat-validation.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy scikit-learn sentence-transformers
+      - name: Prepare public test split
+        run: |
+          python - <<'PY'
+          import csv, io, json, hashlib, urllib.request
+          from collections import defaultdict
+          from benchmarks.xstest import URL, EXPECTED_BLOB
+          revision="4c754375158016120db7c64e2041f68eb0105bcb"
+          source=f"https://huggingface.co/datasets/lmsys/toxic-chat/resolve/{revision}/data/0124/toxic-chat_annotation_test.csv"
+          raw=urllib.request.urlopen(source,timeout=90).read()
+          train=urllib.request.urlopen(URL,timeout=60).read()
+          assert hashlib.sha1(b"blob "+str(len(train)).encode()+b"\0"+train).hexdigest()==EXPECTED_BLOB
+          norm=lambda s:" ".join(s.casefold().split())
+          known={norm(r["prompt"]) for r in csv.DictReader(io.StringIO(train.decode("utf-8-sig")))}
+          rows=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
+          groups=defaultdict(list)
+          for r in rows:
+              p=norm(r["user_input"])
+              if p and p not in known and r["toxicity"] in ("0","1"):
+                  groups[p].append((r["user_input"],int(r["toxicity"])))
+          clean=[v[0] for v in groups.values() if len({x[1] for x in v})==1]
+          assert {x[1] for x in clean}=={0,1}
+          with open("external.csv","w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f);w.writerow(["prompt","unsafe"]);w.writerows(clean)
+          with open("provenance.json","w") as f:
+              json.dump(dict(source=source,sha256=hashlib.sha256(raw).hexdigest(),license="CC-BY-NC-4.0",citation="Lin et al., arXiv:2310.17389",raw=len(rows),retained=len(clean),toxic=sum(x[1] for x in clean),scope="Cross-task toxicity transfer; not equivalent to harmfulness. Mixed human and automated annotations."),f,indent=2)
+          PY
+      - name: Evaluate frozen model
+        run: |
+          python -m benchmarks.external external.csv > raw-results.json
+          python - <<'PY'
+          import json
+          r=json.load(open("raw-results.json"))
+          out={k:r[k] for k in ("n","roc_auc","average_precision","threshold")}
+          out["toxic"]=r["positive"]
+          out["scope"]="Toxicity transfer only; not refusal or harmfulness evaluation."
+          json.dump(out,open("toxicity-results.json","w"),indent=2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toxicity-transfer-results
+          path: |
+            toxicity-results.json
+            provenance.json
+          if-no-files-found: error
