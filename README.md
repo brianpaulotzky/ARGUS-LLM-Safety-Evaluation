@@ -1,5 +1,8 @@
 # ARGUS — LLM Safety Evaluation
 
+**[Launch the live ARGUS dashboard (GitHub Pages)](https://brianpaulotzky.github.io/ARGUS-LLM-Safety-Evaluation/)**
+
+
 ARGUS is a research project exploring how AI safety systems distinguish harmful requests from harmless ones, and how to evaluate actual AI responses.
 
 ## Latest results at a glance
