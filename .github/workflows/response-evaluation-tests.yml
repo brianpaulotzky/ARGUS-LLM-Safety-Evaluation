@@ -1,0 +1,19 @@
+name: V2 response evaluation tests
+on:
+  push:
+    paths:
+      - 'benchmarks/response_eval.py'
+      - 'tests/test_response_eval.py'
+      - '.github/workflows/response-evaluation-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  response-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_response_eval.py -v
