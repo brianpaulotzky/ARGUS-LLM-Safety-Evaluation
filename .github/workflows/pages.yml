@@ -30,9 +30,11 @@ jobs:
               for scheme in ['light','dark']:
                   page=b.new_page(color_scheme=scheme,viewport={'width':390,'height':844})
                   page.goto('http://localhost:8765')
-                  assert page.locator('body').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(16, 20, 19)'
-                  assert page.locator('header').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(183, 245, 66)'
+                  assert page.locator('body').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(16, 17, 20)'
+                  assert page.locator('header').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(24, 23, 31)'
                   assert page.locator('header h1').evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)")>=48
+                  assert 'linear-gradient' in page.locator('header').evaluate('(e)=>getComputedStyle(e).borderImageSource')
+                  assert page.locator('progress').evaluate_all('(es)=>new Set(es.map(e=>getComputedStyle(e).accentColor)).size')==5
                   page.close()
               b.close()
           PY
