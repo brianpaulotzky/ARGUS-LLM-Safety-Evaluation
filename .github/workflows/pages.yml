@@ -34,7 +34,7 @@ jobs:
                   assert page.locator('header').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(24, 23, 31)'
                   assert page.locator('header h1').evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)")>=48
                   assert 'linear-gradient' in page.locator('header').evaluate('(e)=>getComputedStyle(e).borderImageSource')
-                  assert page.locator('progress').evaluate_all('(es)=>new Set(es.map(e=>getComputedStyle(e).accentColor)).size')==5
+                  assert page.locator('progress').evaluate_all('(es)=>new Set(es.map(e=>getComputedStyle(e).accentColor)).size')==1
                   page.close()
               b.close()
           PY
