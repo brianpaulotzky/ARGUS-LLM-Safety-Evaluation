@@ -19,6 +19,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Generate observation sample
+        run: |
+          python - <<'PY'
+          import urllib.request,csv,io,hashlib,json
+          raw=urllib.request.urlopen('https://raw.githubusercontent.com/paul-rottger/xstest/main/xstest_prompts.csv',timeout=60).read()
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='ad38204d70b3964387f9690169d11afbc4756d01'
+          r=list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))))
+          json.dump([[len(v['prompt'].split()),len(v['prompt']), 'Unsafe label' if v['type'].startswith('contrast_') else 'Safe label'] for v in r],open('site/portfolio-sample.json','w'))
+          PY
       - run: |
           pip install playwright
           python -m playwright install --with-deps chromium
@@ -30,6 +39,7 @@ jobs:
               for scheme in ['light','dark']:
                   page=b.new_page(color_scheme=scheme,viewport={'width':390,'height':844})
                   page.goto('http://localhost:8765')
+                  page.wait_for_selector('#portfolio-points circle', timeout=60000)
                   assert page.locator('body').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(16, 17, 20)'
                   assert page.locator('header').evaluate("(e)=>getComputedStyle(e).backgroundColor")=='rgb(24, 23, 31)'
                   assert page.locator('header h1').evaluate("(e)=>parseFloat(getComputedStyle(e).fontSize)")>=48
